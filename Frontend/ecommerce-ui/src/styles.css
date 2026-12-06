@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; color: #222; background: #f7f7f7; }
+a { color: inherit; }
+main { max-width: 1000px; margin: 24px auto; padding: 0 18px; }
