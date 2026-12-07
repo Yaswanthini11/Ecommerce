@@ -21,7 +21,7 @@ describe('HomeComponent', () => {
 
   it('loads products from the product service', async () => {
     const products = [{
-      productId: 1, name: 'Notebook', price: 50,
+      productId: 1, productName: 'Notebook', price: 50,
       stockQuantity: 10, categoryId: 1
     }];
     const productService = { getProducts: vi.fn(() => of(products)) };

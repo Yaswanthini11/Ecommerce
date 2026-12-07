@@ -8,8 +8,8 @@ import { RouterLink } from '@angular/router';
   template: `
     <nav aria-label="Main navigation">
       <a routerLink="/" (click)="choose('Home')">Home</a>
-      <a href="#categories" (click)="choose('Categories')">Categories</a>
-      <a href="#about" (click)="choose('About')">About</a>
+      <a routerLink="/categories" (click)="choose('Categories')">Categories</a>
+      <a routerLink="/products" (click)="choose('Products')">Products</a>
     </nav>
   `,
   styles: [`

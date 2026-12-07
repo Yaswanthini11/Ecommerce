@@ -22,9 +22,47 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<User>().HasIndex(x => x.Email).IsUnique();
-        modelBuilder.Entity<Category>().HasIndex(x => x.Name).IsUnique();
 
-        modelBuilder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.Property(x => x.CategoryName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(x => x.CategoryName)
+                .IsUnique();
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.Property(x => x.ProductName)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(x => x.Price)
+                .HasPrecision(18, 2);
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(x => x.Category)
+                .WithMany(x => x.Products)
+                .HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Products_Price", "[Price] >= 0");
+                t.HasCheckConstraint("CK_Products_StockQuantity", "[StockQuantity] >= 0");
+            });
+        });
+
         modelBuilder.Entity<Order>().Property(x => x.TotalAmount).HasPrecision(18, 2);
         modelBuilder.Entity<OrderItem>().Property(x => x.UnitPrice).HasPrecision(18, 2);
         modelBuilder.Entity<Payment>().Property(x => x.Amount).HasPrecision(18, 2);
@@ -38,12 +76,18 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasForeignKey<Payment>(x => x.OrderId);
 
         modelBuilder.Entity<CartItem>()
+            .HasOne(x => x.Product)
+            .WithMany(x => x.CartItems)
+            .HasForeignKey(x => x.ProductId);
+
+        modelBuilder.Entity<OrderItem>()
+            .HasOne(x => x.Product)
+            .WithMany(x => x.OrderItems)
+            .HasForeignKey(x => x.ProductId);
+
+        modelBuilder.Entity<CartItem>()
             .HasIndex(x => new { x.CartId, x.ProductId }).IsUnique();
 
-        modelBuilder.Entity<Product>().ToTable(t =>
-            t.HasCheckConstraint("CK_Products_Price", "[Price] >= 0"));
-        modelBuilder.Entity<Product>().ToTable(t =>
-            t.HasCheckConstraint("CK_Products_StockQuantity", "[StockQuantity] >= 0"));
         modelBuilder.Entity<CartItem>().ToTable(t =>
             t.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
         modelBuilder.Entity<OrderItem>().ToTable(t =>

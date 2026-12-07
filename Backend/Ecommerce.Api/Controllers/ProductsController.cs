@@ -1,28 +1,59 @@
-using Ecommerce.Api.Models;
-using Ecommerce.Api.Services;
+using Ecommerce.Api.DTOs;
+using Ecommerce.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController(IService<Product> service) : ControllerBase
+public class ProductsController(IProductService productService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<Product>>> GetAll() =>
-        Ok(await service.GetAllAsync());
+    public async Task<ActionResult<List<ProductResponseDto>>> GetAll()
+    {
+        var products = await productService.GetAllAsync();
+        return Ok(products);
+    }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Product>> GetById(int id)
+    public async Task<ActionResult<ProductResponseDto>> GetById(int id)
     {
-        var product = await service.GetByIdAsync(id);
+        var product = await productService.GetByIdAsync(id);
         return product is null ? NotFound() : Ok(product);
     }
 
     [HttpPost]
-    public async Task<ActionResult> Create(Product product)
+    public async Task<ActionResult<ProductResponseDto>> Create(CreateProductDto dto)
     {
-        await service.AddAsync(product);
-        return CreatedAtAction(nameof(GetById), new { id = product.ProductId }, product);
+        try
+        {
+            var created = await productService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.ProductId }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateProductDto dto)
+    {
+        try
+        {
+            var updated = await productService.UpdateAsync(id, dto);
+            return updated ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await productService.DeleteAsync(id);
+        return deleted ? NoContent() : NotFound();
     }
 }

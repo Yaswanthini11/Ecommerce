@@ -16,7 +16,7 @@ import { Product } from './product.model';
       <p *ngIf="message">{{ message }}</p>
       <ul *ngIf="products.length">
         <li *ngFor="let product of products">
-          <strong>{{ product.name }}</strong> — {{ product.price | currency }}
+          <strong>{{ product.productName }}</strong> — {{ product.price | currency }}
         </li>
       </ul>
       <p id="about">This is the starting layout for the E-Commerce application.</p>
