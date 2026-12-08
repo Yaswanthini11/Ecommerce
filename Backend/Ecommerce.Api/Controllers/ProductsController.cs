@@ -1,6 +1,8 @@
+
 using Ecommerce.Api.DTOs;
 using Ecommerce.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Ecommerce.Api.Controllers;
 
@@ -9,6 +11,7 @@ namespace Ecommerce.Api.Controllers;
 public class ProductsController(IProductService productService) : ControllerBase
 {
     [HttpGet]
+    [AllowAnonymous]
     public async Task<ActionResult<List<ProductResponseDto>>> GetAll()
     {
         var products = await productService.GetAllAsync();
@@ -16,6 +19,7 @@ public class ProductsController(IProductService productService) : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<ActionResult<ProductResponseDto>> GetById(int id)
     {
         var product = await productService.GetByIdAsync(id);
@@ -23,6 +27,7 @@ public class ProductsController(IProductService productService) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductResponseDto>> Create(CreateProductDto dto)
     {
         try
@@ -37,6 +42,7 @@ public class ProductsController(IProductService productService) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, UpdateProductDto dto)
     {
         try
@@ -51,6 +57,7 @@ public class ProductsController(IProductService productService) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var deleted = await productService.DeleteAsync(id);

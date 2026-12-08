@@ -92,5 +92,28 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             t.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
         modelBuilder.Entity<OrderItem>().ToTable(t =>
             t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] > 0"));
+
+        modelBuilder.Entity<User>()
+    .HasIndex(u => u.Email)
+    .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Email)
+            .IsRequired()
+            .HasMaxLength(150);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.PasswordHash)
+            .IsRequired();
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Role)
+            .IsRequired()
+            .HasMaxLength(20);
     }
 }

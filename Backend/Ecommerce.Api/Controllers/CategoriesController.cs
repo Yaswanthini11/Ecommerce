@@ -1,6 +1,8 @@
+
 using Ecommerce.Api.DTOs;
 using Ecommerce.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Ecommerce.Api.Controllers;
 
@@ -9,6 +11,7 @@ namespace Ecommerce.Api.Controllers;
 public class CategoriesController(ICategoryService categoryService) : ControllerBase
 {
     [HttpGet]
+    [AllowAnonymous]
     public async Task<ActionResult<List<CategoryResponseDto>>> GetAll()
     {
         var categories = await categoryService.GetAllAsync();
@@ -16,6 +19,7 @@ public class CategoriesController(ICategoryService categoryService) : Controller
     }
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<ActionResult<CategoryResponseDto>> GetById(int id)
     {
         var category = await categoryService.GetByIdAsync(id);
@@ -23,6 +27,7 @@ public class CategoriesController(ICategoryService categoryService) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<CategoryResponseDto>> Create(CreateCategoryDto dto)
     {
         try
@@ -37,6 +42,7 @@ public class CategoriesController(ICategoryService categoryService) : Controller
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, UpdateCategoryDto dto)
     {
         try
@@ -51,6 +57,7 @@ public class CategoriesController(ICategoryService categoryService) : Controller
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try

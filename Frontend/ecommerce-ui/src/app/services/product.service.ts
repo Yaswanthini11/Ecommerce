@@ -6,7 +6,7 @@ import { Product, ProductRequest } from '../models/product.model';
 @Injectable({ providedIn: 'root' })
 export class ProductService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://localhost:50473/api/Products';
+private readonly apiUrl = 'http://localhost:5080/api/Products';
 
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(this.apiUrl);

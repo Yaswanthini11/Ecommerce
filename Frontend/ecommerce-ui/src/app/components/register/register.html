@@ -1,0 +1,55 @@
+
+<div class="register-container">
+  <h2>Register</h2>
+
+  <form #registerForm="ngForm" (ngSubmit)="onRegister()">
+
+    <div>
+      <label>Name</label>
+      <input
+        type="text"
+        name="name"
+        [(ngModel)]="registerData.name"
+        required
+        placeholder="Enter your name"
+      />
+    </div>
+
+    <div>
+      <label>Email</label>
+      <input
+        type="email"
+        name="email"
+        [(ngModel)]="registerData.email"
+        required
+        email
+        placeholder="Enter your email"
+      />
+    </div>
+
+    <div>
+      <label>Password</label>
+      <input
+        type="password"
+        name="password"
+        [(ngModel)]="registerData.password"
+        required
+        minlength="6"
+        placeholder="Enter your password"
+      />
+    </div>
+
+    <p class="error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+
+    <p class="success" *ngIf="successMessage">
+      {{ successMessage }}
+    </p>
+
+    <button type="submit" [disabled]="registerForm.invalid">
+      Register
+    </button>
+
+  </form>
+</div>

@@ -6,8 +6,7 @@ import { Category, CategoryRequest } from '../models/category.model';
 @Injectable({ providedIn: 'root' })
 export class CategoryService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://localhost:50473/api/Categories';
-
+private readonly apiUrl = 'http://localhost:5080/api/Categories';
   getCategories(): Observable<Category[]> {
     return this.http.get<Category[]>(this.apiUrl);
   }
