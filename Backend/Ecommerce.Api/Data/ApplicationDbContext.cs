@@ -107,6 +107,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .IsRequired()
             .HasMaxLength(150);
 
+        modelBuilder.Entity<CartItem>()
+    .HasOne(x => x.Cart)
+    .WithMany(x => x.Items)
+    .HasForeignKey(x => x.CartId)
+    .OnDelete(DeleteBehavior.Cascade);
+
         modelBuilder.Entity<User>()
             .Property(u => u.PasswordHash)
             .IsRequired();

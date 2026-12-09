@@ -1,20 +1,20 @@
+
 export interface Product {
   productId: number;
-  categoryId: number;
-  categoryName: string;
   productName: string;
-  description?: string | null;
+  description: string;
   price: number;
   stockQuantity: number;
+  categoryId: number;
+  categoryName?: string;
   isActive: boolean;
-  createdAt?: string;
 }
 
 export interface ProductRequest {
-  categoryId: number;
   productName: string;
-  description?: string | null;
+  description: string | null;
   price: number;
   stockQuantity: number;
+  categoryId: number;
   isActive: boolean;
 }

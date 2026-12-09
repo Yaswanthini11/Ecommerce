@@ -1,3 +1,4 @@
+
 import { Routes } from '@angular/router';
 
 import { CategoriesComponent } from './categories/categories.component';
@@ -10,28 +11,56 @@ import { Register } from './components/register/register';
 import { authGuard } from './core/auth.guard';
 import { adminGuard } from './core/admin.guard';
 
-export const routes: Routes = [
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
+import { ProductDetailsComponent } from './components/product-details/product-details.component';
+import { CartComponent } from './cart/cart.component';
 
+export const routes: Routes = [
+
+  // Login and Register pages
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
 
+  // Customer home page
   {
     path: 'customer',
     component: HomeComponent,
     canActivate: [authGuard]
   },
 
+  // Customer product catalogue
+  {
+    path: 'products',
+    component: HomeComponent,
+    canActivate: [authGuard]
+  },
+
+  // Admin category management
   {
     path: 'admin/categories',
     component: CategoriesComponent,
     canActivate: [authGuard, adminGuard]
   },
 
+  // Admin product management
   {
     path: 'admin/products',
     component: ProductsComponent,
     canActivate: [authGuard, adminGuard]
+  },
+
+  // Product details
+  {
+    path: 'products/:id',
+    component: ProductDetailsComponent,
+    canActivate: [authGuard]
+  },
+
+  // Shopping cart
+  {
+    path: 'cart',
+    component: CartComponent,
+    canActivate: [authGuard]
   },
 
   { path: '**', redirectTo: 'login' }

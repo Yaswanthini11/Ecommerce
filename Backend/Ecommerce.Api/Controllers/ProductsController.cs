@@ -63,4 +63,19 @@ public class ProductsController(IProductService productService) : ControllerBase
         var deleted = await productService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
+
+    [HttpGet("search")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Search([FromQuery] ProductSearchDto dto)
+    {
+        try
+        {
+            var result = await productService.SearchAsync(dto);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }
