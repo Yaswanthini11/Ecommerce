@@ -70,9 +70,17 @@ import { CartItem } from '../models/cart.model';
             </h3>
           </div>
 
-          <button (click)="continueShopping()">
-            Continue Shopping
-          </button>
+          <div class="cart-actions">
+            <button (click)="continueShopping()">
+              Continue Shopping
+            </button>
+
+            <button
+              class="checkout-button"
+              (click)="goToCheckout()">
+              Proceed to Checkout
+            </button>
+          </div>
         }
 
       } @else {
@@ -126,6 +134,24 @@ import { CartItem } from '../models/cart.model';
     .cart-total {
       text-align: right;
       margin-top: 25px;
+    }
+
+    .cart-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .checkout-button {
+      background: #16a34a;
+    }
+
+    @media (max-width: 600px) {
+      .cart-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
   `]
 })
@@ -190,7 +216,11 @@ export class CartComponent implements OnInit {
     });
   }
 
- continueShopping(): void {
-  this.router.navigate(['/products']);
-}
+  continueShopping(): void {
+    this.router.navigate(['/products']);
+  }
+
+  goToCheckout(): void {
+    this.router.navigate(['/checkout']);
+  }
 }

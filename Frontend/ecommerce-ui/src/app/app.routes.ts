@@ -13,6 +13,11 @@ import { adminGuard } from './core/admin.guard';
 
 import { ProductDetailsComponent } from './components/product-details/product-details.component';
 import { CartComponent } from './cart/cart.component';
+import { CheckoutComponent } from './components/checkout/checkout.component';
+import { OrderConfirmationComponent } from './components/order-confirmation/order-confirmation.component';
+import { MyOrdersComponent } from './components/my-orders/my-orders.component';
+import { OrderDetailsComponent } from './components/order-details/order-details.component';
+
 
 export const routes: Routes = [
 
@@ -67,6 +72,28 @@ export const routes: Routes = [
     component: CartComponent,
     canActivate: [authGuard]
   },
+  {
+  path: 'checkout',
+  component: CheckoutComponent,
+  canActivate: [authGuard]
+},
+{
+  path: 'order-confirmation/:orderId',
+  component: OrderConfirmationComponent,
+  canActivate: [authGuard]
+},
+
+{
+  path: 'my-orders',
+  component: MyOrdersComponent,
+  canActivate: [authGuard]
+},
+
+{
+  path: 'my-orders/:orderId',
+  component: OrderDetailsComponent,
+  canActivate: [authGuard]
+},
 
   { path: '**', redirectTo: 'login' }
 ];

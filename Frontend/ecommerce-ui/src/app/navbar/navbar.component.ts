@@ -46,6 +46,14 @@ import { TokenService } from '../core/token.service';
           <a routerLink="/cart" (click)="choose('Cart')">
             Cart ({{ (cartService.cartCount$ | async) ?? 0 }})
           </a>
+
+          <a routerLink="/checkout" (click)="choose('Checkout')">
+            Checkout
+          </a>
+
+          <a routerLink="/my-orders" (click)="choose('My Orders')">
+            My Orders
+          </a>
         }
 
       </div>

@@ -1,3 +1,4 @@
+
 using Ecommerce.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,8 +22,28 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<User>().HasIndex(x => x.Email).IsUnique();
+        // User configuration
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasIndex(x => x.Email).IsUnique();
 
+            entity.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Email)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(x => x.PasswordHash)
+                .IsRequired();
+
+            entity.Property(x => x.Role)
+                .IsRequired()
+                .HasMaxLength(20);
+        });
+
+        // Category configuration
         modelBuilder.Entity<Category>(entity =>
         {
             entity.Property(x => x.CategoryName)
@@ -36,6 +57,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasDefaultValue(true);
         });
 
+        // Product configuration
         modelBuilder.Entity<Product>(entity =>
         {
             entity.Property(x => x.ProductName)
@@ -63,63 +85,92 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             });
         });
 
-        modelBuilder.Entity<Order>().Property(x => x.TotalAmount).HasPrecision(18, 2);
-        modelBuilder.Entity<OrderItem>().Property(x => x.UnitPrice).HasPrecision(18, 2);
-        modelBuilder.Entity<Payment>().Property(x => x.Amount).HasPrecision(18, 2);
+        // Product image configuration
+        modelBuilder.Entity<ProductImage>()
+            .HasKey(x => x.ImageId);
 
-        modelBuilder.Entity<ProductImage>().HasKey(x => x.ImageId);
+        // Cart configuration
         modelBuilder.Entity<Cart>()
-            .HasOne(x => x.User).WithOne(x => x.Cart)
+            .HasOne(x => x.User)
+            .WithOne(x => x.Cart)
             .HasForeignKey<Cart>(x => x.UserId);
-        modelBuilder.Entity<Payment>()
-            .HasOne(x => x.Order).WithOne(x => x.Payment)
-            .HasForeignKey<Payment>(x => x.OrderId);
 
-        modelBuilder.Entity<CartItem>()
-            .HasOne(x => x.Product)
-            .WithMany(x => x.CartItems)
-            .HasForeignKey(x => x.ProductId);
+        modelBuilder.Entity<CartItem>(entity =>
+        {
+            entity.HasOne(x => x.Cart)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.CartId)
+                .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<OrderItem>()
-            .HasOne(x => x.Product)
-            .WithMany(x => x.OrderItems)
-            .HasForeignKey(x => x.ProductId);
+            entity.HasOne(x => x.Product)
+                .WithMany(x => x.CartItems)
+                .HasForeignKey(x => x.ProductId);
 
-        modelBuilder.Entity<CartItem>()
-            .HasIndex(x => new { x.CartId, x.ProductId }).IsUnique();
+            entity.HasIndex(x => new { x.CartId, x.ProductId })
+                .IsUnique();
 
-        modelBuilder.Entity<CartItem>().ToTable(t =>
-            t.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
-        modelBuilder.Entity<OrderItem>().ToTable(t =>
-            t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] > 0"));
+            entity.ToTable(t =>
+                t.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
+        });
 
-        modelBuilder.Entity<User>()
-    .HasIndex(u => u.Email)
-    .IsUnique();
+        // Order configuration
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.Property(x => x.TotalAmount)
+                .HasPrecision(18, 2);
 
-        modelBuilder.Entity<User>()
-            .Property(u => u.Name)
-            .IsRequired()
-            .HasMaxLength(100);
+            entity.Property(x => x.OrderStatus)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Pending");
 
-        modelBuilder.Entity<User>()
-            .Property(u => u.Email)
-            .IsRequired()
-            .HasMaxLength(150);
+            entity.Property(x => x.DeliveryAddress)
+                .IsRequired()
+                .HasMaxLength(500);
 
-        modelBuilder.Entity<CartItem>()
-    .HasOne(x => x.Cart)
-    .WithMany(x => x.Items)
-    .HasForeignKey(x => x.CartId)
-    .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.Orders)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
-        modelBuilder.Entity<User>()
-            .Property(u => u.PasswordHash)
-            .IsRequired();
+        // Order item configuration
+        modelBuilder.Entity<OrderItem>(entity =>
+        {
+            entity.Property(x => x.UnitPrice)
+                .HasPrecision(18, 2);
 
-        modelBuilder.Entity<User>()
-            .Property(u => u.Role)
-            .IsRequired()
-            .HasMaxLength(20);
+            entity.HasOne(x => x.Order)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Product)
+                .WithMany(x => x.OrderItems)
+                .HasForeignKey(x => x.ProductId);
+
+            entity.ToTable(t =>
+                t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] > 0"));
+        });
+
+        // Payment configuration
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.Property(x => x.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(x => x.PaymentMethod)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.Property(x => x.PaymentStatus)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Pending");
+
+            entity.HasOne(x => x.Order)
+                .WithOne(x => x.Payment)
+                .HasForeignKey<Payment>(x => x.OrderId);
+        });
     }
 }
