@@ -1,8 +1,19 @@
 
-import { Component, EventEmitter, Output, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  EventEmitter,
+  Output,
+  inject,
+  OnInit
+} from '@angular/core';
+
+import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
+
+import { filter } from 'rxjs';
+
 import { CartService } from '../services/cart.service';
+import { TokenService } from '../core/token.service';
 
 @Component({
   selector: 'app-navbar',
@@ -10,23 +21,52 @@ import { CartService } from '../services/cart.service';
   imports: [RouterLink, AsyncPipe],
   template: `
     <nav aria-label="Main navigation">
+
       <div class="nav-left">
-        <a routerLink="/" (click)="choose('Home')">Home</a>
-        <a routerLink="/" (click)="choose('Products')">Products</a>
-        <a routerLink="/admin/categories" (click)="choose('Categories')">
-          Categories
+
+        <a routerLink="/home" (click)="choose('Home')">
+          Home
         </a>
-        <a routerLink="/cart" (click)="choose('Cart')">
-          Cart ({{ (cartService.cartCount$ | async) ?? 0 }})
+
+        <a
+          [routerLink]="isAdmin ? '/admin/products' : '/products'"
+          (click)="choose('Products')">
+          Products
         </a>
+
+        @if (isAdmin) {
+          <a
+            routerLink="/admin/categories"
+            (click)="choose('Categories')">
+            Categories
+          </a>
+        }
+
+        @if (isLoggedIn && !isAdmin) {
+          <a routerLink="/cart" (click)="choose('Cart')">
+            Cart ({{ (cartService.cartCount$ | async) ?? 0 }})
+          </a>
+        }
+
       </div>
 
       <div class="nav-right">
-        <a routerLink="/login" (click)="choose('Login')">Login</a>
-        <a routerLink="/register" (click)="choose('Register')">Register</a>
+
+        @if (!isLoggedIn) {
+          <a routerLink="/login" (click)="choose('Login')">
+            Login
+          </a>
+
+          <a routerLink="/register" (click)="choose('Register')">
+            Register
+          </a>
+        }
+
       </div>
+
     </nav>
   `,
+
   styles: [`
     nav {
       display: flex;
@@ -58,10 +98,49 @@ import { CartService } from '../services/cart.service';
     }
   `]
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnInit {
+
   cartService = inject(CartService);
 
+  private tokenService = inject(TokenService);
+  private router = inject(Router);
+
   @Output() selectedPage = new EventEmitter<string>();
+
+  get isLoggedIn(): boolean {
+    return this.tokenService.isLoggedIn();
+  }
+
+  get isAdmin(): boolean {
+    return this.tokenService.getRole() === 'Admin';
+  }
+
+  ngOnInit(): void {
+
+    // Load cart when an already logged-in customer opens the application.
+    this.loadCustomerCart();
+
+    // Load cart again after login navigation.
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd)
+    ).subscribe(() => {
+      this.loadCustomerCart();
+    });
+  }
+
+  loadCustomerCart(): void {
+
+    if (
+      this.isLoggedIn &&
+      !this.isAdmin
+    ) {
+      this.cartService.loadCart().subscribe({
+        error: error => {
+          console.error('Unable to load customer cart:', error);
+        }
+      });
+    }
+  }
 
   choose(page: string): void {
     this.selectedPage.emit(page);

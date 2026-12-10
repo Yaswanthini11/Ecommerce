@@ -35,20 +35,19 @@ export class Login {
     this.authService.login(this.loginData).subscribe({
       next: (response) => {
 
-        // Admin navigation remains unchanged.
+        // Admin and Customer both go to Home.
         if (response.role === 'Admin') {
-          this.router.navigate(['/admin/products']);
+          this.router.navigate(['/home']);
           return;
         }
 
-        // Get the page the customer originally wanted to visit.
+        // Check whether the customer was trying to add a product.
         const returnUrl =
           this.route.snapshot.queryParamMap.get('returnUrl');
 
         const addAfterLogin =
           this.route.snapshot.queryParamMap.get('addAfterLogin');
 
-        // Return to the selected product and automatically add it.
         if (
           returnUrl &&
           returnUrl.startsWith('/') &&
@@ -67,8 +66,8 @@ export class Login {
           return;
         }
 
-        // Normal customer login.
-        this.router.navigate(['/customer']);
+        // Normal Customer login.
+        this.router.navigate(['/home']);
       },
 
       error: (error) => {

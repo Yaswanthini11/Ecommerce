@@ -23,7 +23,9 @@ import { Product } from '../../home/product.model';
         <div class="product-card">
           <h2>{{ product.productName }}</h2>
 
-          <p>{{ product.description || 'No description available.' }}</p>
+          <p>
+            {{ product.description || 'No description available.' }}
+          </p>
 
           <h3>{{ product.price | currency:'INR' }}</h3>
 
@@ -92,19 +94,25 @@ export class ProductDetailsComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    // Automatically add the selected product after successful login.
+    // Automatically add the product after successful login.
     this.route.queryParamMap.pipe(take(1)).subscribe(params => {
       if (params.get('addToCart') === 'true') {
-        this.product$.pipe(take(1)).subscribe(product => {
-          this.addToCart(product);
-        });
 
-        // Remove the query parameter after processing.
-        this.router.navigate([], {
-          relativeTo: this.route,
-          queryParams: { addToCart: null },
-          queryParamsHandling: 'merge',
-          replaceUrl: true
+        this.product$.pipe(take(1)).subscribe({
+          next: product => {
+            this.addToCart(product);
+
+            // Clear the query parameter after processing.
+            this.router.navigate([], {
+              relativeTo: this.route,
+              queryParams: { addToCart: null },
+              queryParamsHandling: 'merge',
+              replaceUrl: true
+            });
+          },
+          error: () => {
+            alert('Unable to load product details.');
+          }
         });
       }
     });
@@ -139,6 +147,6 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/']);
+    this.router.navigate(['/products']);
   }
 }

@@ -16,19 +16,24 @@ import { CartComponent } from './cart/cart.component';
 
 export const routes: Routes = [
 
-  // Login and Register pages
+  // Login and Register
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
 
-  // Customer home page
+  // Home page for logged-in users
+  {
+    path: 'home',
+    component: HomeComponent,
+    canActivate: [authGuard]
+  },
+
+  // Customer home and product catalogue
   {
     path: 'customer',
     component: HomeComponent,
     canActivate: [authGuard]
   },
-
-  // Customer product catalogue
   {
     path: 'products',
     component: HomeComponent,

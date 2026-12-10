@@ -10,6 +10,7 @@ import {
 } from '../models/auth.model';
 
 import { TokenService } from './token.service';
+import { CartService } from '../services/cart.service';
 
 @Injectable({
   providedIn: 'root'
@@ -20,7 +21,8 @@ export class AuthService {
 
   constructor(
     private http: HttpClient,
-    private tokenService: TokenService
+    private tokenService: TokenService,
+    private cartService: CartService
   ) {}
 
   register(data: RegisterRequest): Observable<AuthResponse> {
@@ -35,16 +37,25 @@ export class AuthService {
       `${this.api}/login`,
       data
     ).pipe(
-      tap(response => this.tokenService.saveToken(response.token))
+      tap(response => {
+        // Clear previous user's cart state.
+        this.cartService.clearCartState();
+
+        // Save the new user's token.
+        this.tokenService.saveToken(response.token);
+      })
     );
   }
 
-  // Check whether the customer is logged in.
+  // Check whether the user is logged in.
   isLoggedIn(): boolean {
     return this.tokenService.isLoggedIn();
   }
 
   logout(): void {
+    // Clear cart data before removing the token.
+    this.cartService.clearCartState();
+
     this.tokenService.removeToken();
   }
 }

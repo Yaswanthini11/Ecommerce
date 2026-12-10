@@ -1,3 +1,4 @@
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { TokenService } from './token.service';
@@ -23,7 +24,8 @@ export const adminGuard: CanActivateFn = () => {
       return true;
     }
 
-    return router.createUrlTree(['/']);
+    return router.createUrlTree(['/customer']);
+
   } catch {
     tokenService.removeToken();
     return router.createUrlTree(['/login']);
