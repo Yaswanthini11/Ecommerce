@@ -8,7 +8,7 @@ import { Category, CategoryRequest } from '../models/category.model';
 describe('CategoryService', () => {
   let service: CategoryService;
   let httpMock: HttpTestingController;
-  const apiUrl = 'https://localhost:50473/api/Categories';
+const apiUrl = 'http://localhost:5080/api/Categories';
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -19,9 +19,10 @@ describe('CategoryService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+ afterEach(() => {
+  httpMock.verify();
+  TestBed.resetTestingModule();
+});
 
   it('retrieves all categories via GET', () => {
     const mockCategories: Category[] = [

@@ -8,7 +8,7 @@ import { Product, ProductRequest } from '../models/product.model';
 describe('ProductService', () => {
   let service: ProductService;
   let httpMock: HttpTestingController;
-  const apiUrl = 'https://localhost:50473/api/Products';
+  const apiUrl = 'http://localhost:5080/api/Products';
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -19,9 +19,10 @@ describe('ProductService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+afterEach(() => {
+  httpMock.verify();
+  TestBed.resetTestingModule();
+});
 
   it('retrieves all products via GET', () => {
     const mockProducts: Product[] = [
@@ -83,10 +84,11 @@ describe('ProductService', () => {
       isActive: true
     };
     const responseBody: Product = {
-      productId: 2,
-      categoryName: 'Electronics',
-      ...requestBody
-    };
+  productId: 2,
+  categoryName: 'Electronics',
+  ...requestBody,
+  description: requestBody.description ?? ''
+};
 
     let result: Product | undefined;
     service.createProduct(requestBody).subscribe((data) => {
