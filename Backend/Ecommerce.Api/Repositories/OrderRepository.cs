@@ -17,6 +17,7 @@ public class OrderRepository(ApplicationDbContext context)
         return await context.Carts
             .Include(c => c.Items)
             .ThenInclude(i => i.Product)
+            .ThenInclude(p => p!.Inventory)
             .FirstOrDefaultAsync(c => c.UserId == userId);
     }
 
@@ -70,8 +71,10 @@ public class OrderRepository(ApplicationDbContext context)
         return await context.Orders
             .Include(o => o.Items)
             .ThenInclude(i => i.Product)
+            .ThenInclude(p => p!.Inventory)
             .FirstOrDefaultAsync(o => o.OrderId == orderId);
     }
+
     public async Task RollbackTransactionAsync()
     {
         if (transaction is not null)

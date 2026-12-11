@@ -67,9 +67,16 @@ public class OrderService(IOrderRepository orderRepository)
                 }
             };
 
+            // Reduce both Product and Inventory stock.
             foreach (var item in cart.Items)
             {
                 item.Product!.StockQuantity -= item.Quantity;
+
+                if (item.Product.Inventory != null)
+                {
+                    item.Product.Inventory.AvailableStock -= item.Quantity;
+                    item.Product.Inventory.LastUpdated = DateTime.UtcNow;
+                }
             }
 
             await orderRepository.AddOrderAsync(order);
@@ -124,11 +131,18 @@ public class OrderService(IOrderRepository orderRepository)
             );
         }
 
+        // Restore both Product and Inventory stock.
         foreach (var item in order.Items)
         {
             if (item.Product != null)
             {
                 item.Product.StockQuantity += item.Quantity;
+
+                if (item.Product.Inventory != null)
+                {
+                    item.Product.Inventory.AvailableStock += item.Quantity;
+                    item.Product.Inventory.LastUpdated = DateTime.UtcNow;
+                }
             }
         }
 
@@ -145,10 +159,10 @@ public class OrderService(IOrderRepository orderRepository)
     {
         var allowedStatuses = new[]
         {
-        "Processing",
-        "Shipped",
-        "Delivered"
-    };
+            "Processing",
+            "Shipped",
+            "Delivered"
+        };
 
         if (!allowedStatuses.Contains(orderStatus))
         {

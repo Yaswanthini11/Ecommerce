@@ -19,7 +19,7 @@ public class Product
     public int StockQuantity { get; set; }
 
     public bool IsActive { get; set; } = true;
-
+    public Inventory? Inventory { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Category? Category { get; set; }

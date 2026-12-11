@@ -40,6 +40,18 @@ import { TokenService } from '../core/token.service';
             (click)="choose('Categories')">
             Categories
           </a>
+
+          <a
+            routerLink="/admin/dashboard"
+            (click)="choose('Dashboard')">
+            Dashboard
+          </a>
+
+          <a
+            routerLink="/inventory"
+            (click)="choose('Inventory')">
+            Inventory
+          </a>
         }
 
         @if (isLoggedIn && !isAdmin) {

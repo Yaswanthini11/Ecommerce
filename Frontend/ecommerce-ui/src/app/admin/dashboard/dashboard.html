@@ -1,0 +1,72 @@
+
+<section class="dashboard">
+  <h2>Admin Dashboard</h2>
+
+  @if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  }
+
+  @if (summary(); as data) {
+    <div class="summary-cards">
+      <div class="card">
+        <h3>Total Sales</h3>
+        <p>{{ data.totalSales | currency:'INR' }}</p>
+      </div>
+
+      <div class="card">
+        <h3>Total Orders</h3>
+        <p>{{ data.totalOrders }}</p>
+      </div>
+
+      <div class="card">
+        <h3>Total Products</h3>
+        <p>{{ data.totalProducts }}</p>
+      </div>
+
+      <div class="card">
+        <h3>Total Customers</h3>
+        <p>{{ data.totalCustomers }}</p>
+      </div>
+    </div>
+  }
+
+  <h3>Monthly Sales Statistics</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Year</th>
+        <th>Month</th>
+        <th>Total Sales</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (sale of salesStatistics(); track $index) {
+        <tr>
+          <td>{{ sale.year }}</td>
+          <td>{{ sale.month }}</td>
+          <td>{{ sale.totalSales | currency:'INR' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>Order Status Summary</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Order Count</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (order of orderStatusSummary(); track order.orderStatus) {
+        <tr>
+          <td>{{ order.orderStatus }}</td>
+          <td>{{ order.orderCount }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

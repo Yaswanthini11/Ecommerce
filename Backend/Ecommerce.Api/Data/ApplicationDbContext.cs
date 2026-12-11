@@ -15,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Inventory> Inventories => Set<Inventory>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
 
@@ -55,6 +56,31 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.Property(x => x.IsActive)
                 .HasDefaultValue(true);
+        });
+
+        // Inventory configuration
+        modelBuilder.Entity<Inventory>(entity =>
+        {
+            entity.HasKey(x => x.InventoryId);
+
+            entity.HasOne(x => x.Product)
+                .WithOne(x => x.Inventory)
+                .HasForeignKey<Inventory>(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.ProductId)
+                .IsUnique();
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Inventories_AvailableStock",
+                    "[AvailableStock] >= 0");
+
+                t.HasCheckConstraint(
+                    "CK_Inventories_ReorderLevel",
+                    "[ReorderLevel] >= 0");
+            });
         });
 
         // Product configuration

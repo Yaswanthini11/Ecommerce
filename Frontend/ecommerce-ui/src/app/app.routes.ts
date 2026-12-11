@@ -18,6 +18,8 @@ import { OrderConfirmationComponent } from './components/order-confirmation/orde
 import { MyOrdersComponent } from './components/my-orders/my-orders.component';
 import { OrderDetailsComponent } from './components/order-details/order-details.component';
 
+import { Dashboard } from './admin/dashboard/dashboard';
+import { InventoryComponent } from './inventory/inventory';
 
 export const routes: Routes = [
 
@@ -59,6 +61,34 @@ export const routes: Routes = [
     canActivate: [authGuard, adminGuard]
   },
 
+  // Admin Dashboard
+  {
+    path: 'admin/dashboard',
+    component: Dashboard,
+    canActivate: [authGuard, adminGuard]
+  },
+
+  // Existing Dashboard route (preserved)
+  {
+    path: 'admin',
+    component: Dashboard,
+    canActivate: [authGuard, adminGuard]
+  },
+
+  // Inventory Management
+  {
+    path: 'inventory',
+    component: InventoryComponent,
+    canActivate: [authGuard, adminGuard]
+  },
+
+  // Existing Inventory route (preserved)
+  {
+    path: 'admin/inventory',
+    component: InventoryComponent,
+    canActivate: [authGuard, adminGuard]
+  },
+
   // Product details
   {
     path: 'products/:id',
@@ -72,28 +102,33 @@ export const routes: Routes = [
     component: CartComponent,
     canActivate: [authGuard]
   },
+
+  // Checkout
   {
-  path: 'checkout',
-  component: CheckoutComponent,
-  canActivate: [authGuard]
-},
-{
-  path: 'order-confirmation/:orderId',
-  component: OrderConfirmationComponent,
-  canActivate: [authGuard]
-},
+    path: 'checkout',
+    component: CheckoutComponent,
+    canActivate: [authGuard]
+  },
 
-{
-  path: 'my-orders',
-  component: MyOrdersComponent,
-  canActivate: [authGuard]
-},
+  // Order confirmation
+  {
+    path: 'order-confirmation/:orderId',
+    component: OrderConfirmationComponent,
+    canActivate: [authGuard]
+  },
 
-{
-  path: 'my-orders/:orderId',
-  component: OrderDetailsComponent,
-  canActivate: [authGuard]
-},
+  // Customer orders
+  {
+    path: 'my-orders',
+    component: MyOrdersComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'my-orders/:orderId',
+    component: OrderDetailsComponent,
+    canActivate: [authGuard]
+  },
 
+  // Unknown routes
   { path: '**', redirectTo: 'login' }
 ];

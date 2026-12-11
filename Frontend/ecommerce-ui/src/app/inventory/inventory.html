@@ -1,0 +1,89 @@
+
+<section class="inventory-page">
+  <h2>Inventory Management</h2>
+
+  <div class="stock-summary">
+    <div class="summary-card">
+      <h3>Low Stock</h3>
+      <p>{{ inventoryServiceLowStock }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Out of Stock</h3>
+      <p>{{ inventoryServiceOutOfStock }}</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button (click)="loadAll()">All Inventory</button>
+    <button (click)="loadLowStock()">Low Stock</button>
+    <button (click)="loadOutOfStock()">Out of Stock</button>
+  </div>
+
+  <h3>Stock Adjustment</h3>
+
+  <form (ngSubmit)="adjustStock()">
+    <label for="productId">Product ID</label>
+    <select
+      id="productId"
+      name="productId"
+      [(ngModel)]="selectedProductId"
+      required>
+      <option [ngValue]="0">Select Product</option>
+      @for (item of inventory(); track item.productId) {
+        <option [ngValue]="item.productId">
+          {{ item.productName }} (ID: {{ item.productId }})
+        </option>
+      }
+    </select>
+
+    <label for="quantityChange">Quantity Change</label>
+    <input
+      id="quantityChange"
+      name="quantityChange"
+      type="number"
+      [(ngModel)]="quantityChange"
+      required
+    />
+
+    <p class="hint">Use a positive number to add stock and a negative number to reduce stock.</p>
+
+    <button type="submit">Update Stock</button>
+  </form>
+
+  @if (message()) {
+    <p class="success">{{ message() }}</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  }
+
+  <h3>Inventory Records</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Available Stock</th>
+        <th>Reorder Level</th>
+        <th>Last Updated</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (item of displayedInventory(); track item.inventoryId) {
+        <tr>
+          <td>{{ item.productName }}</td>
+          <td>{{ item.availableStock }}</td>
+          <td>{{ item.reorderLevel }}</td>
+          <td>{{ item.lastUpdated | date:'short' }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">No inventory records found.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
