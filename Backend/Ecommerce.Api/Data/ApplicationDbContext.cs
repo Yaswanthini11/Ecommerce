@@ -62,6 +62,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<Inventory>(entity =>
         {
             entity.HasKey(x => x.InventoryId);
+            if (Database.IsSqlServer())
+            {
+                entity.Property(x => x.RowVersion).IsRowVersion();
+            }
+            else
+            {
+                entity.Property(x => x.RowVersion)
+                    .HasMaxLength(8);
+            }
 
             entity.HasOne(x => x.Product)
                 .WithOne(x => x.Inventory)
@@ -89,6 +98,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(x => x.ProductName)
                 .IsRequired()
                 .HasMaxLength(150);
+
+            if (Database.IsSqlServer())
+            {
+                entity.Property(x => x.RowVersion).IsRowVersion();
+            }
+            else
+            {
+                entity.Property(x => x.RowVersion)
+                    .HasMaxLength(8);
+            }
 
             entity.Property(x => x.Price)
                 .HasPrecision(18, 2);

@@ -4,6 +4,7 @@ using Ecommerce.Api.Models;
 using Ecommerce.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 
 namespace Ecommerce.Api.Repositories;
 
@@ -53,7 +54,8 @@ public class OrderRepository(ApplicationDbContext context)
 
     public async Task BeginTransactionAsync()
     {
-        transaction = await context.Database.BeginTransactionAsync();
+        transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable);
     }
 
     public async Task CommitTransactionAsync()

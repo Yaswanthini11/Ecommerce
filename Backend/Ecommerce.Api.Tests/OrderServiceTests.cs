@@ -3,6 +3,8 @@ using Ecommerce.Api.DTOs.Order;
 using Ecommerce.Api.Models;
 using Ecommerce.Api.Repositories.Interfaces;
 using Ecommerce.Api.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
 
@@ -16,7 +18,9 @@ public class OrderServiceTests
     public OrderServiceTests()
     {
         _orderRepository = new Mock<IOrderRepository>();
-        _orderService = new OrderService(_orderRepository.Object);
+        _orderService = new OrderService(
+            _orderRepository.Object,
+            NullLogger<OrderService>.Instance);
     }
 
     private static Cart CreateCart()
@@ -171,6 +175,35 @@ public class OrderServiceTests
         await Assert.ThrowsAsync<ArgumentException>(
             () => _orderService.CheckoutAsync(10, request));
 
+        _orderRepository.Verify(
+            x => x.RollbackTransactionAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CheckoutAsync_ReturnsBadRequestError_WhenStockConcurrencyFails()
+    {
+        var cart = CreateCart();
+
+        _orderRepository
+            .Setup(x => x.GetCartByUserIdAsync(10))
+            .ReturnsAsync(cart);
+
+        _orderRepository
+            .Setup(x => x.SaveChangesAsync())
+            .ThrowsAsync(new DbUpdateConcurrencyException(
+                "Stock row changed.",
+                new Exception("Conflict")));
+
+        var request = new CheckoutRequestDto
+        {
+            DeliveryAddress = "12 Main Road, Chennai",
+            PaymentMethod = "UPI"
+        };
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(
+            () => _orderService.CheckoutAsync(10, request));
+
+        Assert.Contains("try again", error.Message);
         _orderRepository.Verify(
             x => x.RollbackTransactionAsync(), Times.Once);
     }

@@ -3,10 +3,14 @@ using Ecommerce.Api.DTOs.Order;
 using Ecommerce.Api.Models;
 using Ecommerce.Api.Repositories.Interfaces;
 using Ecommerce.Api.Services.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 
 namespace Ecommerce.Api.Services;
 
-public class OrderService(IOrderRepository orderRepository)
+public class OrderService(
+    IOrderRepository orderRepository,
+    ILogger<OrderService> logger)
     : IOrderService
 {
     public async Task<OrderResponseDto> CheckoutAsync(
@@ -38,8 +42,14 @@ public class OrderService(IOrderRepository orderRepository)
                     throw new ArgumentException("A product is unavailable.");
 
                 if (item.Quantity > item.Product.StockQuantity)
+                {
+                    logger.LogWarning(
+                        "Insufficient stock for Product {ProductId}, User {UserId}",
+                        item.ProductId, userId);
+
                     throw new ArgumentException(
                         $"Insufficient stock for {item.Product.ProductName}.");
+                }
 
                 totalAmount += item.Product.Price * item.Quantity;
             }
@@ -72,7 +82,17 @@ public class OrderService(IOrderRepository orderRepository)
             {
                 item.Product!.StockQuantity -= item.Quantity;
 
-                if (item.Product.Inventory != null)
+                if (item.Product.Inventory is null)
+                {
+                    item.Product.Inventory = new Inventory
+                    {
+                        ProductId = item.ProductId,
+                        AvailableStock = item.Product.StockQuantity,
+                        ReorderLevel = 5,
+                        LastUpdated = DateTime.UtcNow
+                    };
+                }
+                else
                 {
                     item.Product.Inventory.AvailableStock -= item.Quantity;
                     item.Product.Inventory.LastUpdated = DateTime.UtcNow;
@@ -87,6 +107,10 @@ public class OrderService(IOrderRepository orderRepository)
 
             await orderRepository.CommitTransactionAsync();
 
+            logger.LogInformation(
+                "Order {OrderId} successfully created for User {UserId}",
+                order.OrderId, userId);
+
             return new OrderResponseDto
             {
                 OrderId = order.OrderId,
@@ -96,9 +120,21 @@ public class OrderService(IOrderRepository orderRepository)
                 PaymentStatus = order.Payment.PaymentStatus
             };
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogError(
+                ex,
+                "Checkout failed for User {UserId}",
+                userId);
+
             await orderRepository.RollbackTransactionAsync();
+
+            if (ex is DbUpdateConcurrencyException)
+            {
+                throw new ArgumentException(
+                    "Stock changed while the checkout was processing. Please try again.");
+            }
+
             throw;
         }
     }
@@ -138,7 +174,17 @@ public class OrderService(IOrderRepository orderRepository)
             {
                 item.Product.StockQuantity += item.Quantity;
 
-                if (item.Product.Inventory != null)
+                if (item.Product.Inventory is null)
+                {
+                    item.Product.Inventory = new Inventory
+                    {
+                        ProductId = item.ProductId,
+                        AvailableStock = item.Product.StockQuantity,
+                        ReorderLevel = 5,
+                        LastUpdated = DateTime.UtcNow
+                    };
+                }
+                else
                 {
                     item.Product.Inventory.AvailableStock += item.Quantity;
                     item.Product.Inventory.LastUpdated = DateTime.UtcNow;
@@ -149,6 +195,10 @@ public class OrderService(IOrderRepository orderRepository)
         order.OrderStatus = "Cancelled";
 
         await orderRepository.SaveChangesAsync();
+
+        logger.LogInformation(
+            "Order {OrderId} cancelled by User {UserId}. Stock restored.",
+            orderId, userId);
 
         return true;
     }
@@ -185,6 +235,10 @@ public class OrderService(IOrderRepository orderRepository)
         order.OrderStatus = orderStatus;
 
         await orderRepository.SaveChangesAsync();
+
+        logger.LogInformation(
+            "Order {OrderId} status updated to {OrderStatus}",
+            orderId, orderStatus);
 
         return true;
     }

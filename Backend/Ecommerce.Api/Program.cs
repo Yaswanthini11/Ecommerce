@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -46,8 +47,17 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<ICartService, CartService>();
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("JWT key is missing.");
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) &&
+    builder.Environment.EnvironmentName == "IntegrationTests")
+{
+    jwtKey = "YourSecretKeyAtLeast32CharactersLong!";
+}
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
+        "JWT key is missing. Configure Jwt:Key through environment variables or user secrets.");
+}
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -68,6 +78,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider
@@ -76,8 +87,24 @@ using (var scope = app.Services.CreateScope())
     var passwordHasher = scope.ServiceProvider
         .GetRequiredService<IPasswordHasher<User>>();
 
-    var email = builder.Configuration["SeedAdmin:Email"]!;
-    var password = builder.Configuration["SeedAdmin:Password"]!;
+    if (app.Environment.EnvironmentName == "IntegrationTests")
+    {
+        context.Database.EnsureCreated();
+    }
+
+    var email = builder.Configuration["SeedAdmin:Email"];
+    var password = builder.Configuration["SeedAdmin:Password"];
+    if (app.Environment.EnvironmentName == "IntegrationTests")
+    {
+        email = "integration-admin@ecommerce.test";
+        password = "IntegrationAdmin123!";
+    }
+    if (string.IsNullOrWhiteSpace(email) ||
+        string.IsNullOrWhiteSpace(password))
+    {
+        throw new InvalidOperationException(
+            "Seed admin credentials are missing. Configure SeedAdmin:Email and SeedAdmin:Password.");
+    }
 
     if (!context.Users.Any(u => u.Email == email))
     {
@@ -103,10 +130,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+
 app.UseHttpsRedirection();
+
+app.UseCors("AngularClient");
+
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseCors("AngularClient");
+
 app.MapControllers();
 
 app.Run();

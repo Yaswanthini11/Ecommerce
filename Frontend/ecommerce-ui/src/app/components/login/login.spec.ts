@@ -1,20 +1,27 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { ActivatedRoute, Router } from '@angular/router';
+import { vi } from 'vitest';
+import { AuthService } from '../../core/auth.service';
 import { Login } from './login';
 
 describe('Login', () => {
   let component: Login;
-  let fixture: ComponentFixture<Login>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Login]
-    })
-    .compileComponents();
+  beforeEach(() => {
+    const authService = { login: vi.fn() };
+    const router = { navigate: vi.fn(), parseUrl: vi.fn() };
+    const route = {
+      snapshot: {
+        queryParamMap: {
+          get: vi.fn(() => null)
+        }
+      }
+    };
 
-    fixture = TestBed.createComponent(Login);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    component = new Login(
+      authService as unknown as AuthService,
+      router as unknown as Router,
+      route as unknown as ActivatedRoute
+    );
   });
 
   it('should create', () => {

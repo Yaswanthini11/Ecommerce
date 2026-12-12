@@ -19,6 +19,7 @@ public class Product
     public int StockQuantity { get; set; }
 
     public bool IsActive { get; set; } = true;
+    public byte[] RowVersion { get; set; } = [];
     public Inventory? Inventory { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
