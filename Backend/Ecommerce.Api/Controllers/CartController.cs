@@ -37,7 +37,10 @@ public class CartController(ICartService cartService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid cart request");
         }
     }
 
@@ -52,11 +55,17 @@ public class CartController(ICartService cartService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid cart request");
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Not found");
         }
     }
 
@@ -67,7 +76,10 @@ public class CartController(ICartService cartService) : ControllerBase
             GetUserId(), cartItemId);
 
         if (!removed)
-            return NotFound(new { message = "Cart item not found." });
+            return Problem(
+                detail: "Cart item not found.",
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Not found");
 
         return Ok(new { message = "Cart item removed successfully." });
     }

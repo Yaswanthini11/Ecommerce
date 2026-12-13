@@ -61,6 +61,35 @@ public class DtoValidationTests
         Assert.NotEmpty(errors);
     }
 
+    [Fact]
+    public void CheckoutRequestRejectsPartiallyMatchingPaymentMethod()
+    {
+        var dto = new CheckoutRequestDto
+        {
+            DeliveryAddress = "12 Main Road, Chennai",
+            PaymentMethod = "UPIExtra"
+        };
+
+        var errors = Validate(dto);
+
+        Assert.Contains(errors,
+            error => error.MemberNames.Contains("PaymentMethod"));
+    }
+
+    [Fact]
+    public void OrderStatusRejectsPartiallyMatchingStatus()
+    {
+        var dto = new UpdateOrderStatusDto
+        {
+            OrderStatus = "ShippedExtra"
+        };
+
+        var errors = Validate(dto);
+
+        Assert.Contains(errors,
+            error => error.MemberNames.Contains("OrderStatus"));
+    }
+
     private static List<ValidationResult> Validate(object dto)
     {
         var results = new List<ValidationResult>();

@@ -170,6 +170,86 @@ public class BackendIntegrationTests
     }
 
     [Fact]
+    public async Task RepeatedCancellationDoesNotRestoreStockTwice()
+    {
+        using var factory = new IntegrationTestFactory();
+        using var client = factory.CreateClient();
+        var customer = await RegisterAndLogin(
+            client, $"repeat-cancel-{Guid.NewGuid()}@test.local");
+        var (orderId, productId) =
+            await SeedCancelableOrderAsync(factory, customer.UserId);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", customer.Token);
+
+        var firstResponse = await client.PutAsync(
+            $"/api/Orders/{orderId}/cancel", null);
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        var secondResponse = await client.PutAsync(
+            $"/api/Orders/{orderId}/cancel", null);
+        Assert.Equal(HttpStatusCode.BadRequest, secondResponse.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var product = await context.Products.FindAsync(productId);
+        var inventory = await context.Inventories
+            .SingleAsync(item => item.ProductId == productId);
+
+        Assert.NotNull(product);
+        Assert.Equal(5, product.StockQuantity);
+        Assert.Equal(5, inventory.AvailableStock);
+    }
+
+    [Fact]
+    public async Task FailedCancellationRollsBackStockAndOrderStatus()
+    {
+        using var factory = new IntegrationTestFactory();
+        using var client = factory.CreateClient();
+        var customer = await RegisterAndLogin(
+            client, $"failed-cancel-{Guid.NewGuid()}@test.local");
+        var (orderId, productId) =
+            await SeedCancelableOrderAsync(factory, customer.UserId);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+            await context.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TRIGGER fail_order_cancellation
+                BEFORE UPDATE OF OrderStatus ON Orders
+                WHEN NEW.OrderStatus = 'Cancelled'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced cancellation failure');
+                END;
+                """);
+        }
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", customer.Token);
+        var response = await client.PutAsync(
+            $"/api/Orders/{orderId}/cancel", null);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+
+        using var verifyScope = factory.Services.CreateScope();
+        var verifyContext = verifyScope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var product = await verifyContext.Products.FindAsync(productId);
+        var inventory = await verifyContext.Inventories
+            .SingleAsync(item => item.ProductId == productId);
+        var order = await verifyContext.Orders.FindAsync(orderId);
+
+        Assert.NotNull(product);
+        Assert.Equal(3, product.StockQuantity);
+        Assert.Equal(3, inventory.AvailableStock);
+        Assert.NotNull(order);
+        Assert.Equal("Confirmed", order.OrderStatus);
+    }
+
+    [Fact]
     public async Task UnknownApiRouteReturnsNotFound()
     {
         using var factory = new IntegrationTestFactory();

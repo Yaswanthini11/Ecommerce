@@ -44,7 +44,10 @@ public class InventoryController(IInventoryService inventoryService)
                 productId, dto);
 
             if (!result)
-                return NotFound("Inventory record not found.");
+                return Problem(
+                    detail: "Inventory record not found.",
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Not found");
 
             return Ok(new
             {
@@ -53,7 +56,10 @@ public class InventoryController(IInventoryService inventoryService)
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid stock adjustment");
         }
     }
 }

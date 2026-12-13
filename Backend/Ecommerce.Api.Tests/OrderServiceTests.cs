@@ -42,7 +42,12 @@ public class OrderServiceTests
                         ProductName = "Keyboard",
                         Price = 100m,
                         StockQuantity = 10,
-                        IsActive = true
+                        IsActive = true,
+                        Inventory = new Inventory
+                        {
+                            AvailableStock = 10,
+                            ReorderLevel = 5
+                        }
                     }
                 },
                 new CartItem
@@ -56,7 +61,12 @@ public class OrderServiceTests
                         ProductName = "Mouse",
                         Price = 150m,
                         StockQuantity = 8,
-                        IsActive = true
+                        IsActive = true,
+                        Inventory = new Inventory
+                        {
+                            AvailableStock = 8,
+                            ReorderLevel = 5
+                        }
                     }
                 }
             }
@@ -209,6 +219,58 @@ public class OrderServiceTests
     }
 
     [Fact]
+    public async Task CheckoutAsync_ThrowsException_WhenInventoryStockIsInsufficient()
+    {
+        var cart = CreateCart();
+        cart.Items.First().Product!.Inventory!.AvailableStock = 1;
+
+        _orderRepository
+            .Setup(x => x.GetCartByUserIdAsync(10))
+            .ReturnsAsync(cart);
+
+        var request = new CheckoutRequestDto
+        {
+            DeliveryAddress = "12 Main Road, Chennai",
+            PaymentMethod = "UPI"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _orderService.CheckoutAsync(10, request));
+
+        _orderRepository.Verify(
+            x => x.RollbackTransactionAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CheckoutAsync_SetsCashOnDeliveryPaymentToPending()
+    {
+        var cart = CreateCart();
+
+        _orderRepository
+            .Setup(x => x.GetCartByUserIdAsync(10))
+            .ReturnsAsync(cart);
+
+        _orderRepository
+            .Setup(x => x.AddOrderAsync(It.IsAny<Order>()))
+            .Callback<Order>(order => order.OrderId = 1)
+            .Returns(Task.CompletedTask);
+
+        _orderRepository
+            .Setup(x => x.SaveChangesAsync())
+            .Returns(Task.CompletedTask);
+
+        var request = new CheckoutRequestDto
+        {
+            DeliveryAddress = "12 Main Road, Chennai",
+            PaymentMethod = "Cash on Delivery"
+        };
+
+        var result = await _orderService.CheckoutAsync(10, request);
+
+        Assert.Equal("Pending", result.PaymentStatus);
+    }
+
+    [Fact]
     public async Task CheckoutAsync_ThrowsException_WhenDeliveryAddressIsMissing()
     {
         var request = new CheckoutRequestDto
@@ -327,7 +389,12 @@ public class OrderServiceTests
                     Product = new Product
                     {
                         ProductId = 1,
-                        StockQuantity = 5
+                        StockQuantity = 5,
+                        Inventory = new Inventory
+                        {
+                            ProductId = 1,
+                            AvailableStock = 5
+                        }
                     }
                 }
             }
@@ -346,9 +413,160 @@ public class OrderServiceTests
         Assert.True(result);
         Assert.Equal("Cancelled", order.OrderStatus);
         Assert.Equal(7, order.Items.First().Product!.StockQuantity);
+        Assert.Equal(7, order.Items.First().Product!.Inventory!.AvailableStock);
+
+        _orderRepository.Verify(
+            x => x.BeginTransactionAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.SaveChangesAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.CommitTransactionAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_AgainAfterCancellation_DoesNotRestoreStockTwice()
+    {
+        var order = new Order
+        {
+            OrderId = 1,
+            UserId = 10,
+            OrderStatus = "Confirmed",
+            Items =
+            [
+                new OrderItem
+                {
+                    Quantity = 2,
+                    Product = new Product
+                    {
+                        ProductId = 1,
+                        StockQuantity = 5,
+                        Inventory = new Inventory
+                        {
+                            ProductId = 1,
+                            AvailableStock = 5
+                        }
+                    }
+                }
+            ]
+        };
+
+        _orderRepository
+            .Setup(x => x.GetOrderForManagementAsync(1))
+            .ReturnsAsync(order);
+
+        _orderRepository
+            .Setup(x => x.SaveChangesAsync())
+            .Returns(Task.CompletedTask);
+
+        var firstResult = await _orderService.CancelOrderAsync(1, 10);
+        var secondResult = await Assert.ThrowsAsync<ArgumentException>(
+            () => _orderService.CancelOrderAsync(1, 10));
+
+        Assert.True(firstResult);
+        Assert.Equal("This order cannot be cancelled.", secondResult.Message);
+        Assert.Equal(7, order.Items.First().Product!.StockQuantity);
+        Assert.Equal(7, order.Items.First().Product!.Inventory!.AvailableStock);
 
         _orderRepository.Verify(
             x => x.SaveChangesAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.CommitTransactionAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.RollbackTransactionAsync(), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_SimultaneousCalls_RestoreStockOnlyOnce()
+    {
+        var order = new Order
+        {
+            OrderId = 1,
+            UserId = 10,
+            OrderStatus = "Confirmed",
+            Items =
+            [
+                new OrderItem
+                {
+                    Quantity = 2,
+                    Product = new Product
+                    {
+                        ProductId = 1,
+                        StockQuantity = 5,
+                        Inventory = new Inventory
+                        {
+                            ProductId = 1,
+                            AvailableStock = 5
+                        }
+                    }
+                }
+            ]
+        };
+
+        _orderRepository
+            .Setup(x => x.GetOrderForManagementAsync(1))
+            .ReturnsAsync(order);
+
+        _orderRepository
+            .Setup(x => x.SaveChangesAsync())
+            .Returns(Task.CompletedTask);
+
+        var firstCancellation = _orderService.CancelOrderAsync(1, 10);
+        var secondCancellation = _orderService.CancelOrderAsync(1, 10);
+
+        Assert.True(await firstCancellation);
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await secondCancellation);
+
+        Assert.Equal(7, order.Items.First().Product!.StockQuantity);
+        Assert.Equal(7, order.Items.First().Product!.Inventory!.AvailableStock);
+        _orderRepository.Verify(
+            x => x.SaveChangesAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.CommitTransactionAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_SaveFailure_RollsBackAndDoesNotCommit()
+    {
+        var order = new Order
+        {
+            OrderId = 1,
+            UserId = 10,
+            OrderStatus = "Confirmed",
+            Items =
+            [
+                new OrderItem
+                {
+                    Quantity = 2,
+                    Product = new Product
+                    {
+                        ProductId = 1,
+                        StockQuantity = 5,
+                        Inventory = new Inventory
+                        {
+                            ProductId = 1,
+                            AvailableStock = 5
+                        }
+                    }
+                }
+            ]
+        };
+
+        _orderRepository
+            .Setup(x => x.GetOrderForManagementAsync(1))
+            .ReturnsAsync(order);
+
+        _orderRepository
+            .Setup(x => x.SaveChangesAsync())
+            .ThrowsAsync(new DbUpdateException("Forced cancellation failure."));
+
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => _orderService.CancelOrderAsync(1, 10));
+
+        _orderRepository.Verify(
+            x => x.RollbackTransactionAsync(), Times.Once);
+        _orderRepository.Verify(
+            x => x.CommitTransactionAsync(), Times.Never);
     }
 
     [Fact]
@@ -398,7 +616,7 @@ public class OrderServiceTests
         {
             OrderId = 1,
             UserId = 10,
-            OrderStatus = "Confirmed"
+            OrderStatus = "Processing"
         };
 
         _orderRepository
@@ -413,6 +631,27 @@ public class OrderServiceTests
 
         Assert.True(result);
         Assert.Equal("Shipped", order.OrderStatus);
+    }
+
+    [Fact]
+    public async Task UpdateOrderStatusAsync_RejectsInvalidTransition()
+    {
+        var order = new Order
+        {
+            OrderId = 1,
+            UserId = 10,
+            OrderStatus = "Confirmed"
+        };
+
+        _orderRepository
+            .Setup(x => x.GetOrderForManagementAsync(1))
+            .ReturnsAsync(order);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _orderService.UpdateOrderStatusAsync(1, "Shipped"));
+
+        _orderRepository.Verify(
+            x => x.SaveChangesAsync(), Times.Never);
     }
 
     [Fact]

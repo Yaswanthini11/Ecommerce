@@ -191,6 +191,26 @@ import { OrderService } from '../../services/order.service';
       .checkout-layout {
         grid-template-columns: 1fr;
       }
+
+      .checkout-container {
+        margin: 12px auto;
+        padding: 12px;
+      }
+
+      .checkout-form,
+      .order-summary {
+        padding: 14px;
+      }
+
+      textarea,
+      select,
+      button {
+        min-height: 44px;
+      }
+
+      .summary-item {
+        align-items: flex-start;
+      }
     }
   `]
 })

@@ -116,6 +116,22 @@ import { OrderHistory } from '../../models/order.model';
     .error {
       color: #dc2626;
     }
+
+    @media (max-width: 600px) {
+      .orders-container {
+        margin: 12px auto;
+        padding: 12px;
+      }
+
+      .order-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+
+      button {
+        min-height: 44px;
+      }
+    }
   `]
 })
 export class MyOrdersComponent implements OnInit {

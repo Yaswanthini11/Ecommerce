@@ -108,7 +108,12 @@ public class ProductServiceTests
         Assert.Equal("C# Basics", result.ProductName);
         Assert.Equal("Books", result.CategoryName);
         Assert.Equal(30.00m, result.Price);
-        productRepo.Verify(x => x.AddAsync(It.Is<Product>(p => p.ProductName == "C# Basics" && p.CategoryId == 2)), Times.Once);
+        productRepo.Verify(x => x.AddAsync(It.Is<Product>(p =>
+            p.ProductName == "C# Basics" &&
+            p.CategoryId == 2 &&
+            p.Inventory != null &&
+            p.Inventory.AvailableStock == 12 &&
+            p.Inventory.ReorderLevel == 5)), Times.Once);
         productRepo.Verify(x => x.SaveChangesAsync(), Times.Once);
     }
 
@@ -211,6 +216,8 @@ public class ProductServiceTests
         Assert.Equal(20.00m, existingProduct.Price);
         Assert.Equal(8, existingProduct.StockQuantity);
         Assert.False(existingProduct.IsActive);
+        Assert.NotNull(existingProduct.Inventory);
+        Assert.Equal(8, existingProduct.Inventory!.AvailableStock);
         productRepo.Verify(x => x.Update(existingProduct), Times.Once);
         productRepo.Verify(x => x.SaveChangesAsync(), Times.Once);
     }

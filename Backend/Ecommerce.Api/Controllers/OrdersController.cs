@@ -11,11 +11,18 @@ namespace Ecommerce.Api.Controllers;
 [Authorize]
 public class OrdersController(IOrderService orderService) : ControllerBase
 {
-    private int GetUserId()
+    private bool TryGetUserId(out int userId)
     {
-        return int.Parse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier)!
-        );
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(value, out userId);
+    }
+
+    private IActionResult UnauthorizedProblem()
+    {
+        return Problem(
+            detail: "Invalid user token.",
+            statusCode: StatusCodes.Status401Unauthorized,
+            title: "Unauthorized");
     }
 
     // POST: api/Orders/checkout
@@ -25,7 +32,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     {
         try
         {
-            int userId = GetUserId();
+            if (!TryGetUserId(out var userId))
+                return UnauthorizedProblem();
 
             var order = await orderService.CheckoutAsync(userId, dto);
 
@@ -37,7 +45,10 @@ public class OrdersController(IOrderService orderService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid checkout request");
         }
     }
 
@@ -45,7 +56,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     [HttpGet("my-orders")]
     public async Task<IActionResult> GetMyOrders()
     {
-        int userId = GetUserId();
+        if (!TryGetUserId(out var userId))
+            return UnauthorizedProblem();
 
         var orders = await orderService.GetMyOrdersAsync(userId);
 
@@ -58,7 +70,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     {
         try
         {
-            int userId = GetUserId();
+            if (!TryGetUserId(out var userId))
+                return UnauthorizedProblem();
 
             var result = await orderService.CancelOrderAsync(
                 orderId,
@@ -66,13 +79,19 @@ public class OrdersController(IOrderService orderService) : ControllerBase
             );
 
             if (!result)
-                return NotFound(new { message = "Order not found." });
+                return Problem(
+                    detail: "Order not found.",
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Not found");
 
             return Ok(new { message = "Order cancelled successfully." });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid cancellation request");
         }
     }
 
@@ -92,13 +111,19 @@ public class OrdersController(IOrderService orderService) : ControllerBase
             );
 
             if (!result)
-                return NotFound(new { message = "Order not found." });
+                return Problem(
+                    detail: "Order not found.",
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Not found");
 
             return Ok(new { message = "Order status updated successfully." });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid order status");
         }
     }
 
@@ -106,7 +131,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     [HttpGet("{orderId:int}")]
     public async Task<IActionResult> GetOrderDetails(int orderId)
     {
-        int userId = GetUserId();
+        if (!TryGetUserId(out var userId))
+            return UnauthorizedProblem();
 
         var order = await orderService.GetOrderDetailsAsync(
             orderId,
@@ -115,10 +141,10 @@ public class OrdersController(IOrderService orderService) : ControllerBase
 
         if (order is null)
         {
-            return NotFound(new
-            {
-                message = "Order not found."
-            });
+            return Problem(
+                detail: "Order not found.",
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Not found");
         }
 
         return Ok(order);

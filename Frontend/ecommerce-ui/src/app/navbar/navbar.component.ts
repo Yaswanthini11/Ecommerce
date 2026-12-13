@@ -111,10 +111,32 @@ import { TokenService } from '../core/token.service';
       text-decoration: none;
       font-size: 16px;
       font-weight: 500;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
     }
 
     nav a:hover {
       color: #61dafb;
+    }
+
+    @media (max-width: 600px) {
+      nav {
+        width: 100%;
+        padding: 8px 12px;
+        gap: 4px;
+      }
+
+      .nav-left,
+      .nav-right {
+        width: 100%;
+        gap: 2px 12px;
+      }
+
+      nav a {
+        min-height: 44px;
+        padding: 8px 4px;
+      }
     }
   `]
 })

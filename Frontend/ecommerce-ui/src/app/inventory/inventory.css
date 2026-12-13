@@ -59,8 +59,15 @@ input, select {
 
 table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   margin-top: 15px;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 th, td {
@@ -81,5 +88,19 @@ th {
 
   .stock-summary {
     flex-wrap: wrap;
+  }
+
+  .stock-summary,
+  .filters {
+    width: 100%;
+  }
+
+  .filters button,
+  form button {
+    min-height: 44px;
+  }
+
+  form {
+    max-width: none;
   }
 }

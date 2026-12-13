@@ -48,7 +48,13 @@ public class ProductService(
             Price = dto.Price,
             StockQuantity = dto.StockQuantity,
             IsActive = dto.IsActive,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            Inventory = new Inventory
+            {
+                AvailableStock = dto.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdated = DateTime.UtcNow
+            }
         };
 
         await productRepository.AddAsync(product);
@@ -80,6 +86,22 @@ public class ProductService(
         product.Price = dto.Price;
         product.StockQuantity = dto.StockQuantity;
         product.IsActive = dto.IsActive;
+
+        if (product.Inventory is null)
+        {
+            product.Inventory = new Inventory
+            {
+                ProductId = product.ProductId,
+                AvailableStock = dto.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdated = DateTime.UtcNow
+            };
+        }
+        else
+        {
+            product.Inventory.AvailableStock = dto.StockQuantity;
+            product.Inventory.LastUpdated = DateTime.UtcNow;
+        }
 
         productRepository.Update(product);
         await productRepository.SaveChangesAsync();

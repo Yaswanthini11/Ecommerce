@@ -185,6 +185,31 @@ import { OrderDetails } from '../../models/order.model';
       color: #92400e;
       margin-top: 15px;
     }
+
+    @media (max-width: 600px) {
+      .details-container {
+        margin: 12px auto;
+        padding: 12px;
+      }
+
+      .details-card {
+        padding: 14px;
+      }
+
+      .order-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .order-item {
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+
+      button {
+        min-height: 44px;
+      }
+    }
   `]
 })
 export class OrderDetailsComponent implements OnInit {

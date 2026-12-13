@@ -77,6 +77,21 @@ import { Product } from '../../home/product.model';
     .back-button {
       background: #555;
     }
+
+    @media (max-width: 600px) {
+      .details-container {
+        margin: 12px auto;
+        padding: 12px;
+      }
+
+      .product-card {
+        padding: 16px;
+      }
+
+      button {
+        min-height: 44px;
+      }
+    }
   `]
 })
 export class ProductDetailsComponent implements OnInit {

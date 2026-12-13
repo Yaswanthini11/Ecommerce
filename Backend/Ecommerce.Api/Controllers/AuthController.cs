@@ -21,7 +21,10 @@ public class AuthController : ControllerBase
         var result = await _authService.RegisterAsync(dto);
 
         if (result == null)
-            return Conflict(new { message = "Email already exists." });
+            return Problem(
+                detail: "Email already exists.",
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Conflict");
 
         return Ok(result);
     }
@@ -32,7 +35,10 @@ public class AuthController : ControllerBase
         var result = await _authService.LoginAsync(dto);
 
         if (result == null)
-            return Unauthorized(new { message = "Invalid email or password." });
+            return Problem(
+                detail: "Invalid email or password.",
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Unauthorized");
 
         return Ok(result);
     }

@@ -37,7 +37,10 @@ public class ProductsController(IProductService productService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid product request");
         }
     }
 
@@ -52,7 +55,10 @@ public class ProductsController(IProductService productService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid product request");
         }
     }
 
@@ -75,7 +81,10 @@ public class ProductsController(IProductService productService) : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid product search");
         }
     }
 }

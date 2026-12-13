@@ -3,6 +3,20 @@ body { margin: 0; font-family: Arial, sans-serif; color: #222; background: #f7f7
 a { color: inherit; }
 main { max-width: 1000px; margin: 24px auto; padding: 0 18px; }
 
+@media (max-width: 600px) {
+  main {
+    margin: 12px auto;
+    padding: 0 12px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+}
+
 :focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 3px;

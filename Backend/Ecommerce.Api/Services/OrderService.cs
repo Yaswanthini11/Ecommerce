@@ -41,7 +41,12 @@ public class OrderService(
                 if (item.Product is null || !item.Product.IsActive)
                     throw new ArgumentException("A product is unavailable.");
 
-                if (item.Quantity > item.Product.StockQuantity)
+                if (item.Product.Inventory is null)
+                    throw new ArgumentException(
+                        $"Inventory is unavailable for {item.Product.ProductName}.");
+
+                if (item.Quantity > item.Product.StockQuantity ||
+                    item.Quantity > item.Product.Inventory.AvailableStock)
                 {
                     logger.LogWarning(
                         "Insufficient stock for Product {ProductId}, User {UserId}",
@@ -73,7 +78,9 @@ public class OrderService(
                 {
                     PaymentMethod = dto.PaymentMethod,
                     Amount = totalAmount,
-                    PaymentStatus = "Paid"
+                    PaymentStatus = dto.PaymentMethod == "Cash on Delivery"
+                        ? "Pending"
+                        : "Paid"
                 }
             };
 
@@ -154,53 +161,74 @@ public class OrderService(
 
     public async Task<bool> CancelOrderAsync(int orderId, int userId)
     {
-        var order = await orderRepository.GetOrderForManagementAsync(orderId);
+        await orderRepository.BeginTransactionAsync();
 
-        if (order is null || order.UserId != userId)
-            return false;
-
-        if (order.OrderStatus != "Pending" &&
-            order.OrderStatus != "Confirmed")
+        try
         {
-            throw new ArgumentException(
-                "This order cannot be cancelled."
-            );
-        }
+            var order = await orderRepository.GetOrderForManagementAsync(orderId);
 
-        // Restore both Product and Inventory stock.
-        foreach (var item in order.Items)
-        {
-            if (item.Product != null)
+            if (order is null || order.UserId != userId)
             {
-                item.Product.StockQuantity += item.Quantity;
+                await orderRepository.RollbackTransactionAsync();
+                return false;
+            }
 
-                if (item.Product.Inventory is null)
+            if (order.OrderStatus != "Pending" &&
+                order.OrderStatus != "Confirmed")
+            {
+                await orderRepository.RollbackTransactionAsync();
+                throw new ArgumentException(
+                    "This order cannot be cancelled."
+                );
+            }
+
+            foreach (var item in order.Items)
+            {
+                if (item.Product != null)
                 {
-                    item.Product.Inventory = new Inventory
+                    item.Product.StockQuantity += item.Quantity;
+
+                    if (item.Product.Inventory is null)
                     {
-                        ProductId = item.ProductId,
-                        AvailableStock = item.Product.StockQuantity,
-                        ReorderLevel = 5,
-                        LastUpdated = DateTime.UtcNow
-                    };
-                }
-                else
-                {
-                    item.Product.Inventory.AvailableStock += item.Quantity;
-                    item.Product.Inventory.LastUpdated = DateTime.UtcNow;
+                        item.Product.Inventory = new Inventory
+                        {
+                            ProductId = item.ProductId,
+                            AvailableStock = item.Product.StockQuantity,
+                            ReorderLevel = 5,
+                            LastUpdated = DateTime.UtcNow
+                        };
+                    }
+                    else
+                    {
+                        item.Product.Inventory.AvailableStock += item.Quantity;
+                        item.Product.Inventory.LastUpdated = DateTime.UtcNow;
+                    }
                 }
             }
+
+            order.OrderStatus = "Cancelled";
+
+            await orderRepository.SaveChangesAsync();
+            await orderRepository.CommitTransactionAsync();
+
+            logger.LogInformation(
+                "Order {OrderId} cancelled by User {UserId}. Stock restored.",
+                orderId, userId);
+
+            return true;
         }
+        catch (Exception ex)
+        {
+            await orderRepository.RollbackTransactionAsync();
 
-        order.OrderStatus = "Cancelled";
+            if (ex is DbUpdateConcurrencyException)
+            {
+                throw new ArgumentException(
+                    "The order changed while cancellation was processing. Please try again.");
+            }
 
-        await orderRepository.SaveChangesAsync();
-
-        logger.LogInformation(
-            "Order {OrderId} cancelled by User {UserId}. Stock restored.",
-            orderId, userId);
-
-        return true;
+            throw;
+        }
     }
 
     public async Task<bool> UpdateOrderStatusAsync(
@@ -229,6 +257,19 @@ public class OrderService(
         {
             throw new ArgumentException(
                 "This order status cannot be changed."
+            );
+        }
+
+        var isValidTransition =
+            (order.OrderStatus == "Pending" && orderStatus == "Processing") ||
+            (order.OrderStatus == "Confirmed" && orderStatus == "Processing") ||
+            (order.OrderStatus == "Processing" && orderStatus == "Shipped") ||
+            (order.OrderStatus == "Shipped" && orderStatus == "Delivered");
+
+        if (!isValidTransition)
+        {
+            throw new ArgumentException(
+                $"Invalid order status transition from {order.OrderStatus} to {orderStatus}."
             );
         }
 

@@ -1,10 +1,12 @@
 
 .login-container {
-  width: 350px;
+  width: calc(100% - 24px);
+  max-width: 350px;
   margin: 50px auto;
   padding: 25px;
   border: 1px solid #ddd;
   border-radius: 8px;
+  box-sizing: border-box;
 }
 
 h2 {
@@ -26,4 +28,16 @@ button {
 
 .error {
   color: red;
+}
+
+@media (max-width: 600px) {
+  .login-container {
+    margin: 24px auto;
+    padding: 16px;
+  }
+
+  input,
+  button {
+    min-height: 44px;
+  }
 }

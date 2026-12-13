@@ -66,7 +66,8 @@ import { CategoryService } from '../services/category.service';
       <p *ngIf="successMessage" class="alert success">{{ successMessage }}</p>
       <p *ngIf="loading">Loading categories...</p>
 
-      <table *ngIf="!loading && categories.length > 0" class="data-table">
+      <div class="table-container" *ngIf="!loading && categories.length > 0">
+      <table class="data-table">
         <thead>
           <tr>
             <th>ID</th>
@@ -93,6 +94,7 @@ import { CategoryService } from '../services/category.service';
           </tr>
         </tbody>
       </table>
+      </div>
 
       <p *ngIf="!loading && categories.length === 0">No categories found. Add your first category above.</p>
     </section>
@@ -115,10 +117,19 @@ import { CategoryService } from '../services/category.service';
     .error { background: #fee2e2; color: #991b1b; }
     .success { background: #dcfce7; color: #166534; }
     .data-table { width: 100%; border-collapse: collapse; }
+    .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .table-container table { min-width: 620px; }
     .data-table th, .data-table td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
     .actions-cell { display: flex; gap: 8px; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; background: #dcfce7; color: #166534; }
     .badge.inactive { background: #f1f5f9; color: #475569; }
+    @media (max-width: 600px) {
+      .page-card { padding: 12px; }
+      .form-card { padding: 12px; }
+      .form-actions { flex-wrap: wrap; }
+      .form-actions button { min-height: 44px; }
+      .actions-cell { min-width: 145px; }
+    }
   `]
 })
 export class CategoriesComponent implements OnInit {

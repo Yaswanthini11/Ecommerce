@@ -208,6 +208,33 @@ import { Product, ProductSearchRequest } from './product.model';
     li {
       margin: 10px 0;
     }
+
+    @media (max-width: 600px) {
+      section {
+        padding: 12px;
+      }
+
+      .filter-section {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .filter-section input,
+      .filter-section select,
+      .filter-section button {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .pagination {
+        align-items: stretch;
+      }
+
+      .pagination button,
+      .pagination select {
+        min-height: 44px;
+      }
+    }
   `]
 })
 export class HomeComponent implements OnInit {

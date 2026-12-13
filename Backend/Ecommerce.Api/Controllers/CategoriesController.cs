@@ -37,7 +37,10 @@ public class CategoriesController(ICategoryService categoryService) : Controller
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Conflict");
         }
     }
 
@@ -52,7 +55,10 @@ public class CategoriesController(ICategoryService categoryService) : Controller
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Conflict");
         }
     }
 
@@ -67,7 +73,10 @@ public class CategoriesController(ICategoryService categoryService) : Controller
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Conflict");
         }
     }
 }

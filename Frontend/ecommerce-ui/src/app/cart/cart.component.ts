@@ -152,6 +152,33 @@ import { CartItem } from '../models/cart.model';
         flex-direction: column;
         align-items: flex-start;
       }
+
+      .cart-container {
+        margin: 12px auto;
+        padding: 12px;
+      }
+
+      .quantity-section {
+        width: 100%;
+      }
+
+      .quantity-section input {
+        width: 80px;
+        min-height: 44px;
+      }
+
+      .quantity-section button,
+      .cart-actions button {
+        min-height: 44px;
+      }
+
+      .cart-actions {
+        width: 100%;
+      }
+
+      .cart-actions button {
+        flex: 1 1 160px;
+      }
     }
   `]
 })
